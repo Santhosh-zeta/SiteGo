@@ -5,4 +5,4 @@ logs/
 coverage/
 .DS_Store
 .idea/
-.env
+config.bat
