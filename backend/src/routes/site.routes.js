@@ -11,7 +11,7 @@ const {
   deleteSite
 } = require('../controllers/site.controller');
 const { authMiddleware } = require('../middleware/auth.middleware');
-const { checkRole, isAdmin, isManagerOrAdmin } = require('../middleware/rbac.middleware');
+const { checkRole, isAdmin, isManagerOrAdmin, requireSiteAccess } = require('../middleware/rbac.middleware');
 const { validateBody, validateParams, schemas } = require('../utils/validation.util');
 
 /**
@@ -40,7 +40,7 @@ router.get('/my', authMiddleware, getMySites);
  * @desc    Get site details
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.get('/:siteId', authMiddleware, validateParams(schemas.id), getSiteDetails);
+router.get('/:siteId', authMiddleware, validateParams(schemas.id), requireSiteAccess(), getSiteDetails);
 
 /**
  * @route   PUT /api/sites/:siteId
@@ -61,7 +61,7 @@ router.post('/:siteId/users', authMiddleware, isManagerOrAdmin, validateParams(s
  * @desc    Remove user from site
  * @access  Private (Manager, Admin)
  */
-router.delete('/:siteId/users/:userId', authMiddleware, isManagerOrAdmin, removeUserFromSite);
+router.delete('/:siteId/users/:userId', authMiddleware, isManagerOrAdmin, validateParams(schemas.id), removeUserFromSite);
 
 /**
  * @route   DELETE /api/sites/:siteId

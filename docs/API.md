@@ -6,6 +6,13 @@ Responses follow `{ "success": boolean, "message": string, "data": ... }`.
 Role access (worker / supervisor / manager / admin) is enforced by RBAC
 middleware; see each `src/routes/*.routes.js` for the exact `@access` rules.
 
+**Site access.** Admins and managers work across every site. Supervisors and
+workers only reach sites they are assigned to (`site_users`); anything else on
+a `:siteId`, a body `siteId`, or an issue or document on another site gets
+`403 You are not assigned to this site`. A person keeps access to an issue
+they reported or were assigned. Profiles (`GET /users/:userId`) are visible to
+the person, managers and admins.
+
 | Area | Method & path | Purpose |
 |---|---|---|
 | Auth | `POST /auth/google` | Exchange a Google `id_token` for access + refresh tokens |
@@ -27,6 +34,12 @@ middleware; see each `src/routes/*.routes.js` for the exact `@access` rules.
 | | `POST /reports/:reportId/approve` · `/reject` | Review |
 | Issues | `POST /issues` · `GET /issues/my` · `/site/:siteId` · `/:issueId` | Track issues |
 | | `PUT /issues/:issueId/status` · `/assign` · `POST /issues/:issueId/comments` | Workflow |
+| Tasks | `POST /tasks` | Supervisor+ gives a task to an active member of the site |
+| | `GET /tasks/my` · `GET /tasks/site/:siteId` (`?status=`) | Lists; open tasks first |
+| | `PUT /tasks/:taskId/status` | The assignee moves it to in progress or done; supervisors on the site can also reopen or cancel |
+| Documents | `GET /documents/site/:siteId` | Drawings, agreements, permits for a site |
+| | `POST /documents/upload-url` → upload to the link → `POST /documents` | Two-step upload to S3 (503 until S3 is configured); the same title on a site becomes the next version |
+| | `GET /documents/:documentId/download` | Short-lived link to open a file |
 | AI | `POST /ai/analyze` | Image quality check (defect classification) |
 | | `GET /ai/quality-checks/:siteId` · `/stats/:siteId` · `/model-info` | Results |
 | Meta | `GET /health` | Liveness probe |

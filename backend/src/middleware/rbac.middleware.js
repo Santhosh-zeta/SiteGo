@@ -137,7 +137,69 @@ const canManageUser = async (req, res, next) => {
   next();
 };
 
+/**
+ * Site access.
+ * Admins and managers work across every site. Supervisors and workers only
+ * reach the sites they are assigned to in site_users.
+ */
+const SITE_WIDE_ROLES = ['admin', 'manager'];
+
+const canAccessSite = async (user, siteId) => {
+  if (!user) return false;
+  if (SITE_WIDE_ROLES.includes(user.role)) return true;
+  const id = Number(siteId);
+  if (!Number.isInteger(id) || id <= 0) return false;
+  const { query } = require('../config/database');
+  const result = await query('SELECT 1 FROM site_users WHERE site_id = $1 AND user_id = $2', [id, user.id]);
+  return result.rows.length > 0;
+};
+
+const denySite = (res) =>
+  res.status(403).json({ success: false, message: 'You are not assigned to this site' });
+
+/**
+ * Only lets the request through when the user may work on the site named in
+ * req.params.siteId (from = 'params') or req.body.siteId (from = 'body').
+ * When the body has no siteId the request goes on, so the controller can use
+ * the site it already knows (for example a report being updated).
+ */
+const requireSiteAccess = (from = 'params') => async (req, res, next) => {
+  try {
+    const siteId = from === 'body' ? req.body && req.body.siteId : req.params.siteId;
+    if (from === 'body' && (siteId === undefined || siteId === null)) return next();
+    if (await canAccessSite(req.user, siteId)) return next();
+    return denySite(res);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * Builds a check for a record that belongs to a site, such as an issue or a
+ * report: looks up its site, then applies the site rule. People named on the
+ * record (for example who reported an issue) keep access to it.
+ */
+const requireRecordSiteAccess = ({ table, param, people = [] }) => async (req, res, next) => {
+  try {
+    const { query } = require('../config/database');
+    const cols = ['site_id', ...people].join(', ');
+    const result = await query(`SELECT ${cols} FROM ${table} WHERE id = $1`, [req.params[param]]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Not found' });
+    }
+    const row = result.rows[0];
+    if (people.some((col) => row[col] === req.user.id)) return next();
+    if (await canAccessSite(req.user, row.site_id)) return next();
+    return denySite(res);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
+  canAccessSite,
+  requireSiteAccess,
+  requireRecordSiteAccess,
   checkRole,
   isAdmin,
   isManagerOrAdmin,

@@ -73,6 +73,11 @@ const getAllUsers = async (req, res) => {
  */
 const getUserById = async (req, res) => {
   try {
+    // People can read their own profile; managers and admins can read anyone's.
+    if (!['admin', 'manager'].includes(req.user.role) && req.user.id !== Number(req.params.userId)) {
+      return res.status(403).json(errorResponse('You can only view your own profile'));
+    }
+
     const { userId } = req.params;
 
     const result = await query(

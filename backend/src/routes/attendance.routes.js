@@ -8,8 +8,8 @@ const {
   getSiteAttendance
 } = require('../controllers/attendance.controller');
 const { authMiddleware } = require('../middleware/auth.middleware');
-const { checkRole, isSupervisorOrAbove } = require('../middleware/rbac.middleware');
-const { validateBody, validateParams, schemas } = require('../utils/validation.util');
+const { checkRole, isSupervisorOrAbove, requireSiteAccess } = require('../middleware/rbac.middleware');
+const { validateBody, validateParams, validateQuery, schemas } = require('../utils/validation.util');
 
 /**
  * @route   POST /api/attendance/check-in
@@ -37,13 +37,13 @@ router.get('/today', authMiddleware, getTodayAttendance);
  * @desc    Get attendance history
  * @access  Private (Worker, Supervisor, Manager)
  */
-router.get('/history', authMiddleware, validateParams(schemas.pagination), getAttendanceHistory);
+router.get('/history', authMiddleware, validateQuery(schemas.attendanceHistory), getAttendanceHistory);
 
 /**
  * @route   GET /api/attendance/site/:siteId
  * @desc    Get site attendance for a specific date
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.get('/site/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), getSiteAttendance);
+router.get('/site/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), requireSiteAccess(), getSiteAttendance);
 
 module.exports = router;

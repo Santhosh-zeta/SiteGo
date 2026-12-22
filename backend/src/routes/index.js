@@ -10,6 +10,8 @@ const materialRoutes = require('./material.routes');
 const reportRoutes = require('./report.routes');
 const issueRoutes = require('./issue.routes');
 const aiRoutes = require('./ai.routes');
+const taskRoutes = require('./task.routes');
+const documentRoutes = require('./document.routes');
 
 /**
  * Mount all routes
@@ -22,6 +24,8 @@ router.use('/materials', materialRoutes);
 router.use('/reports', reportRoutes);
 router.use('/issues', issueRoutes);
 router.use('/ai', aiRoutes);
+router.use('/tasks', taskRoutes);
+router.use('/documents', documentRoutes);
 
 /**
  * Health check endpoint
@@ -54,6 +58,8 @@ router.get('/', (req, res) => {
       reports: '/api/reports',
       issues: '/api/issues',
       ai: '/api/ai',
+      tasks: '/api/tasks',
+      documents: '/api/documents',
       health: '/api/health'
     }
   });

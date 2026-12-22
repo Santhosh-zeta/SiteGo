@@ -9,7 +9,7 @@ const {
   getMaterialCategories
 } = require('../controllers/material.controller');
 const { authMiddleware } = require('../middleware/auth.middleware');
-const { checkRole, isAdmin, isSupervisorOrAbove } = require('../middleware/rbac.middleware');
+const { checkRole, isAdmin, isSupervisorOrAbove, requireSiteAccess } = require('../middleware/rbac.middleware');
 const { validateBody, validateParams, schemas } = require('../utils/validation.util');
 
 /**
@@ -38,20 +38,20 @@ router.get('/categories', authMiddleware, getMaterialCategories);
  * @desc    Scan material QR code and log transaction
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.post('/scan', authMiddleware, isSupervisorOrAbove, validateBody(schemas.materialScan), scanMaterial);
+router.post('/scan', authMiddleware, isSupervisorOrAbove, validateBody(schemas.materialScan), requireSiteAccess('body'), scanMaterial);
 
 /**
  * @route   GET /api/materials/inventory/:siteId
  * @desc    Get site material inventory
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.get('/inventory/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), getSiteInventory);
+router.get('/inventory/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), requireSiteAccess(), getSiteInventory);
 
 /**
  * @route   GET /api/materials/logs/:siteId
  * @desc    Get material transaction logs
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.get('/logs/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), getMaterialLogs);
+router.get('/logs/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), requireSiteAccess(), getMaterialLogs);
 
 module.exports = router;

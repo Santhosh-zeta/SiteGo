@@ -92,10 +92,12 @@ const validateParams = (schema) => {
 
 // Common validation schemas
 const schemas = {
-  // ID parameter validation
-  id: Joi.object({
-    id: Joi.number().integer().positive().required()
-  }),
+  // Route ids (:siteId, :issueId, :reportId, :userId, :taskId ...): every
+  // param on the route must be a positive whole number. The old schema only
+  // accepted a param called "id", so every route with a named id failed with 400.
+  id: Joi.object()
+    .pattern(Joi.string(), Joi.number().integer().positive().required())
+    .min(1),
 
   // Pagination
   pagination: Joi.object({
@@ -103,6 +105,14 @@ const schemas = {
     limit: Joi.number().integer().min(1).max(100).default(10),
     sortBy: Joi.string().optional(),
     sortOrder: Joi.string().valid('asc', 'desc').default('desc')
+  }),
+
+  // Attendance history: paging plus an optional date window
+  attendanceHistory: Joi.object({
+    page: Joi.number().integer().min(1).default(1),
+    limit: Joi.number().integer().min(1).max(100).default(10),
+    startDate: Joi.date().iso().optional(),
+    endDate: Joi.date().iso().optional()
   }),
 
   // Date range
@@ -162,7 +172,8 @@ const schemas = {
 
   // Attendance check-out
   checkOut: Joi.object({
-    attendanceId: Joi.number().integer().positive().required(),
+    // The open check-in is found from the signed-in person, so the id is optional.
+    attendanceId: Joi.number().integer().positive().optional(),
     location: Joi.object({
       lat: Joi.number().min(-90).max(90).required(),
       lng: Joi.number().min(-180).max(180).required()
@@ -220,7 +231,36 @@ const schemas = {
     title: Joi.string().min(5).max(255).required(),
     description: Joi.string().max(2000).optional(),
     priority: Joi.string().valid('low', 'medium', 'high').default('medium'),
-    dueDate: Joi.date().iso().min('now').optional()
+    // A date only (YYYY-MM-DD). Today is allowed, so no "must be after now" rule.
+    dueDate: Joi.date().iso().optional()
+  }),
+
+  // Task status change
+  updateTaskStatus: Joi.object({
+    status: Joi.string().valid('pending', 'in_progress', 'completed', 'cancelled').required()
+  }),
+
+  // Optional status filter on task lists
+  taskFilter: Joi.object({
+    status: Joi.string().valid('pending', 'in_progress', 'completed', 'cancelled').optional()
+  }),
+
+  // A document stored for a site
+  createDocument: Joi.object({
+    siteId: Joi.number().integer().positive().required(),
+    title: Joi.string().min(2).max(255).required(),
+    description: Joi.string().max(2000).allow('').optional(),
+    category: Joi.string().valid('drawing', 'agreement', 'invoice', 'permit', 'report', 'photo', 'other').default('other'),
+    key: Joi.string().pattern(/^documents\/[A-Za-z0-9._-]+$/).required(),
+    fileType: Joi.string().max(100).required(),
+    fileSize: Joi.number().integer().min(0).max(10 * 1024 * 1024).optional()
+  }),
+
+  // Asking for a place to upload a document
+  documentUpload: Joi.object({
+    siteId: Joi.number().integer().positive().required(),
+    filename: Joi.string().min(1).max(200).required(),
+    fileType: Joi.string().max(100).required()
   })
 };
 

@@ -49,6 +49,8 @@ jobs:
         run: npm run migrate
       - name: Seed
         run: npm run seed
+      - name: API tests
+        run: npm test
       - name: Smoke test
         run: |
           node server.js &

@@ -9,7 +9,7 @@ const {
   getMyReports
 } = require('../controllers/report.controller');
 const { authMiddleware } = require('../middleware/auth.middleware');
-const { checkRole, isSupervisorOrAbove, isManagerOrAdmin } = require('../middleware/rbac.middleware');
+const { checkRole, isSupervisorOrAbove, isManagerOrAdmin, requireSiteAccess } = require('../middleware/rbac.middleware');
 const { validateBody, validateParams, schemas } = require('../utils/validation.util');
 
 /**
@@ -17,7 +17,7 @@ const { validateBody, validateParams, schemas } = require('../utils/validation.u
  * @desc    Create daily work report
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.post('/daily', authMiddleware, isSupervisorOrAbove, validateBody(schemas.dailyReport), createDailyReport);
+router.post('/daily', authMiddleware, isSupervisorOrAbove, validateBody(schemas.dailyReport), requireSiteAccess('body'), createDailyReport);
 
 /**
  * @route   PUT /api/reports/daily/:reportId
@@ -31,7 +31,7 @@ router.put('/daily/:reportId', authMiddleware, isSupervisorOrAbove, validatePara
  * @desc    Get all reports for a site
  * @access  Private (Supervisor, Manager, Admin)
  */
-router.get('/site/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), getSiteReports);
+router.get('/site/:siteId', authMiddleware, isSupervisorOrAbove, validateParams(schemas.id), requireSiteAccess(), getSiteReports);
 
 /**
  * @route   GET /api/reports/my
