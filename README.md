@@ -200,12 +200,15 @@ SiteGo/
 
 ## 🛣️ Status & roadmap
 
-SiteGo is an actively evolving project. The backend API, auth, migrations, admin console, material scanning and attendance flows work today. Still to build:
+SiteGo is an actively evolving project. The backend API, auth, migrations, admin console, material scanning, GPS attendance, tasks, daily reports with review, site inventory and documents work today, with API tests in CI.
 
-- [ ] Manager screens: progress charts, timeline, inventory, documents (currently placeholders)
-- [ ] Worker tasks API and screen wiring
-- [ ] Real GPS in the attendance screen (currently a fixed test location)
-- [ ] Automated tests and linting
+- [x] Manager screens: all-sites overview, report timeline with approve and send back, inventory, documents
+- [x] Worker tasks API and screens (home, tasks list, start and mark done)
+- [x] Real GPS in the attendance screen, checked against the site boundary
+- [x] Automated API tests (`cd backend && npm test`, needs PostgreSQL with migrations applied)
+- [ ] Upload documents from the app (the API is ready; the app needs a file picker)
+- [ ] Progress charts for managers
+- [ ] Linting
 - [ ] Trained quality-check model shipped with the repo
 
 ## 🤝 Contributing & security

@@ -99,7 +99,42 @@ export const workerAPI = {
   checkOut: (location) => api.post('/attendance/check-out', { location }),
 };
 
-// add to adminAPI in src/services/api.js
+export const siteAPI = {
+  getMine: () => api.get('/sites/my'),
+  getAll: () => api.get('/sites'),
+  getAttendance: (siteId) => api.get(`/attendance/site/${siteId}`),
+};
+
+export const tasksAPI = {
+  getMine: (status) => api.get('/tasks/my', { params: status ? { status } : {} }),
+  getForSite: (siteId) => api.get(`/tasks/site/${siteId}`),
+  create: (body) => api.post('/tasks', body),
+  setStatus: (taskId, status) => api.put(`/tasks/${taskId}/status`, { status }),
+};
+
+export const reportsAPI = {
+  submitDaily: (body) => api.post('/reports/daily', body),
+  getForSite: (siteId, params = {}) => api.get(`/reports/site/${siteId}`, { params }),
+  approve: (reportId) => api.post(`/reports/${reportId}/approve`),
+  reject: (reportId, rejectionReason) => api.post(`/reports/${reportId}/reject`, { rejectionReason }),
+};
+
+export const siteDataAPI = {
+  getIssues: (siteId) => api.get(`/issues/site/${siteId}`, { params: { limit: 100 } }),
+  getInventory: (siteId) => api.get(`/materials/inventory/${siteId}`),
+  getMaterialLogs: (siteId, params = {}) => api.get(`/materials/logs/${siteId}`, { params }),
+  getQualityStats: (siteId) => api.get(`/ai/stats/${siteId}`),
+};
+
+export const documentsAPI = {
+  getForSite: (siteId) => api.get(`/documents/site/${siteId}`),
+  getDownloadUrl: (documentId) => api.get(`/documents/${documentId}/download`),
+};
+
+/** The message the API sent back, or a plain fallback. */
+export const apiMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback;
+
 
 export const adminAPI = {
   // existing

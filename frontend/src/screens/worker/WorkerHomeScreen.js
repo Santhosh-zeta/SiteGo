@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Surface, Text, Button, Card, Paragraph } from 'react-native-paper';
 import { useAuth } from '../../contexts/AuthContext';
-import { workerAPI } from '../../services/api';
+import { workerAPI, tasksAPI } from '../../services/api';
 
 const WorkerHomeScreen = () => {
   const { user, signOut } = useAuth();
   const [attendanceText, setAttendanceText] = useState('Loading...');
+  const [openTasks, setOpenTasks] = useState(null);
 
   useEffect(() => {
     const load = async () => {
@@ -27,6 +28,10 @@ const WorkerHomeScreen = () => {
       }
     };
     load();
+    tasksAPI
+      .getMine()
+      .then((res) => setOpenTasks((res.data.data || []).filter((t) => t.status === 'pending' || t.status === 'in_progress')))
+      .catch(() => setOpenTasks([]));
   }, []);
 
   return (
@@ -47,16 +52,14 @@ const WorkerHomeScreen = () => {
       </Card>
 
       <Card style={styles.card}>
-        <Card.Title title="Today’s Tasks" />
+        <Card.Title title="Your tasks" />
         <Card.Content>
-          <Paragraph>Task API will be wired later.</Paragraph>
-        </Card.Content>
-      </Card>
-
-      <Card style={styles.card}>
-        <Card.Title title="Announcements" />
-        <Card.Content>
-          <Paragraph>No announcements yet.</Paragraph>
+          {openTasks === null ? <Paragraph>Loading...</Paragraph> : null}
+          {openTasks && !openTasks.length ? <Paragraph>Nothing open. Nice work.</Paragraph> : null}
+          {(openTasks || []).slice(0, 3).map((t) => (
+            <Paragraph key={t.id}>• {t.title}</Paragraph>
+          ))}
+          {openTasks && openTasks.length > 3 ? <Paragraph>and {openTasks.length - 3} more in Tasks</Paragraph> : null}
         </Card.Content>
       </Card>
     </ScrollView>

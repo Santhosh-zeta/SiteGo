@@ -1,5 +1,9 @@
 // src/contexts/AuthContext.js
+// Keeps the signed-in person in AsyncStorage, which works on phones and on the
+// web (window.localStorage does not exist on iOS or Android, so the app used to
+// fail there on start). The API client reads the same keys.
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const AuthContext = createContext(null);
 
@@ -14,26 +18,30 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const signIn = async (accessToken, refreshToken, userData) => {
-    localStorage.setItem(STORAGE_KEYS.access, accessToken);
-    localStorage.setItem(STORAGE_KEYS.refresh, refreshToken);
-    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(userData));
+    await AsyncStorage.multiSet([
+      [STORAGE_KEYS.access, accessToken],
+      [STORAGE_KEYS.refresh, refreshToken],
+      [STORAGE_KEYS.user, JSON.stringify(userData)],
+    ]);
     setUser(userData);
   };
 
   const signOut = async () => {
-    localStorage.removeItem(STORAGE_KEYS.access);
-    localStorage.removeItem(STORAGE_KEYS.refresh);
-    localStorage.removeItem(STORAGE_KEYS.user);
+    await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
     setUser(null);
   };
 
   useEffect(() => {
-    const access = localStorage.getItem(STORAGE_KEYS.access);
-    const storedUser = localStorage.getItem(STORAGE_KEYS.user);
-    if (access && storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
+    let alive = true;
+    AsyncStorage.multiGet([STORAGE_KEYS.access, STORAGE_KEYS.user])
+      .then(([[, access], [, storedUser]]) => {
+        if (alive && access && storedUser) setUser(JSON.parse(storedUser));
+      })
+      .catch(() => {})
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   return (
